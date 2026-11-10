@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import type { Item } from '../../../src/types/inventory';
 import { stockMovementAction } from '../actions';
 import { emptyFormState } from '../form-state';
@@ -8,6 +8,13 @@ import { emptyFormState } from '../form-state';
 export default function StockMovementForm({ item }: { item: Item }) {
   const action = stockMovementAction.bind(null, item.id);
   const [state, formAction, isPending] = useActionState(action, emptyFormState);
+
+  useEffect(() => {
+    if (!state.success) return;
+    window.dispatchEvent(new CustomEvent('inv_tracker_inventory_changed', {
+      detail: { message: `${item.name} stock was updated.` },
+    }));
+  }, [item.name, state.success]);
 
   return (
     <form action={formAction} className="movement-form">

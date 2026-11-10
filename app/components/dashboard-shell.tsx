@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import NotificationCenter from './notification-center';
+import NotificationCenter from './notification-center-integrated';
 
 type Role = 'admin' | 'viewer';
 type User = { username: string; role: Role };

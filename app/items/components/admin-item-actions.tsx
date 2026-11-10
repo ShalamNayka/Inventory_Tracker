@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { startTransition, useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminOnly from '../../components/admin-only';
 import type { Category, Item } from '../../../src/types/inventory';
@@ -21,7 +21,16 @@ function AdminItemActionsContent({ item, categories }: { item: Item; categories:
   const router = useRouter();
   const [modal, setModal] = useState<'edit' | 'stock' | null>(null);
   const [deleteState, deleteAction, deleting] = useActionState(deleteItemAction.bind(null, item.id), emptyFormState);
-  const deleteProduct = () => { if (window.confirm(`Delete “${item.name}”? This also removes its stock history.`)) { void deleteAction(new FormData()); router.refresh(); } };
+  useEffect(() => {
+    if (!deleteState.success) return;
+    window.dispatchEvent(new CustomEvent('inv_tracker_inventory_changed', { detail: { message: `${item.name} was deleted.` } }));
+    router.refresh();
+  }, [deleteState.success, item.name, router]);
+  const deleteProduct = () => {
+    if (window.confirm(`Delete “${item.name}”? This also removes its stock history.`)) {
+      startTransition(() => deleteAction(new FormData()));
+    }
+  };
   return <><div className="admin-action-bar"><button className="action-button action-edit" type="button" onClick={() => setModal('edit')}>✎ Edit</button><button className="action-button action-stock" type="button" onClick={() => setModal('stock')}>↕ Stock</button><button className="action-button action-delete" type="button" onClick={deleteProduct} disabled={deleting}>⌫ Delete</button></div>{deleteState.message && <p className={deleteState.success ? 'action-message success-message' : 'action-message'} role="status">{deleteState.message}</p>}{modal === 'edit' && <Modal title={`Edit ${item.name}`} onClose={() => setModal(null)}><EditForm item={item} categories={categories} onClose={() => setModal(null)} /></Modal>}{modal === 'stock' && <Modal title={`Adjust stock · ${item.name}`} onClose={() => setModal(null)}><StockMovementForm item={item} /></Modal>}</>;
 }
 
