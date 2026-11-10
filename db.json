@@ -104,6 +104,15 @@
       "stock": 8,
       "lowStockThreshold": 10,
       "id": "9ZeBPWBYb0g"
+    },
+    {
+      "name": "cable",
+      "sku": "123ee",
+      "categoryId": "cat-1",
+      "price": 124,
+      "stock": 4,
+      "lowStockThreshold": 0,
+      "id": "a3MJLc5QUnc"
     }
   ],
   "stockMovements": [

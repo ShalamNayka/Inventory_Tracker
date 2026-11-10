@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.next
 dist
 dist-ssr
 *.local
@@ -32,3 +33,7 @@ coverage/
 
 # TypeScript build information
 *.tsbuildinfo
+
+/generated/prisma
+/prisma/*.db
+/dev.db

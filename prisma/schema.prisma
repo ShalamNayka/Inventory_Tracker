@@ -1,0 +1,58 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum StockMovementType {
+  IN
+  OUT
+}
+
+model Category {
+  id                String   @id
+  name              String   @unique
+  description       String?
+  lowStockThreshold Int?
+  items             Item[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Item {
+  id                String          @id
+  name              String
+  sku               String?         @unique
+  categoryId        String
+  price             Float
+  stock             Int             @default(0)
+  lowStockThreshold Int
+  category          Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  movements         StockMovement[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([categoryId])
+  @@index([stock, lowStockThreshold])
+  @@index([name])
+}
+
+model StockMovement {
+  id        String            @id
+  itemId    String
+  type      StockMovementType
+  quantity  Int
+  reason    String
+  createdAt DateTime          @default(now())
+  item      Item              @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, createdAt])
+}

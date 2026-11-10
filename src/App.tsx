@@ -2,11 +2,11 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Sidebar from './components/Sidebar';
 import ErrorBoundary from './components/ErrorBoundary';
-import Overview from './pages/Overview';
-import InventoryPage from './pages/InventoryPage';
-import StockHistoryPage from './pages/StockHistoryPage';
-import CategoriesPage from './pages/CategoriesPage';
-import LoginPage from './pages/LoginPage';
+import Overview from './legacy-pages/Overview';
+import InventoryPage from './legacy-pages/InventoryPage';
+import StockHistoryPage from './legacy-pages/StockHistoryPage';
+import CategoriesPage from './legacy-pages/CategoriesPage';
+import LoginPage from './legacy-pages/LoginPage';
 import { useRole } from './hooks/useRole';
 import './App.css';
 
