@@ -25,23 +25,24 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
   const parsedMaxPrice = params.maxPrice === undefined ? undefined : Number(params.maxPrice);
   const minPrice = parsedMinPrice !== undefined && Number.isFinite(parsedMinPrice) && parsedMinPrice >= 0 ? parsedMinPrice : undefined;
   const maxPrice = parsedMaxPrice !== undefined && Number.isFinite(parsedMaxPrice) && parsedMaxPrice >= 0 ? parsedMaxPrice : undefined;
-  const page = Math.max(1, Number(params.page ?? '1') || 1);
+  const requestedPage = Math.max(1, Number(params.page ?? '1') || 1);
   const selectedCategory = categories.find(
     (category) =>
       category.id.trim().toLowerCase() === categoryFilter ||
       category.name.trim().toLowerCase() === categoryFilter,
   );
-  const [items, totalItems, lowStockCount] = await Promise.all([
-    selectedCategory || !categoryFilter
-      ? getItems({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, minPrice, maxPrice, page, pageSize: 5 })
-      : Promise.resolve([]),
+  const [totalItems, lowStockCount] = await Promise.all([
     selectedCategory || !categoryFilter
       ? getItemCount({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, minPrice, maxPrice })
       : Promise.resolve(0),
     getItemCount({ lowStock: true }),
   ]);
-  const filteredItems = items;
   const totalPages = Math.max(1, Math.ceil(totalItems / 5));
+  const page = Math.min(requestedPage, totalPages);
+  const items = selectedCategory || !categoryFilter
+    ? await getItems({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, minPrice, maxPrice, page, pageSize: 5 })
+    : [];
+  const filteredItems = items;
   const queryString = (nextPage: number) => {
     const next = new URLSearchParams();
     if (params.q) next.set('q', params.q);

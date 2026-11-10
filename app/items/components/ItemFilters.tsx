@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useState, useTransition, type FormEvent } from 'react';
 import type { Category } from '../../../src/types/inventory';
 import { useLanguage } from '../../components/language-context';
 
@@ -26,6 +26,7 @@ export default function ItemFilters({
   const [minPrice, setMinPrice] = useState(initialMinPrice);
   const [maxPrice, setMaxPrice] = useState(initialMaxPrice);
   const [priceError, setPriceError] = useState('');
+  const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -52,7 +53,7 @@ export default function ItemFilters({
     if (maxPrice.trim()) params.set('maxPrice', maxPrice.trim());
     else params.delete('maxPrice');
     params.delete('page');
-    router.push(`${pathname}?${params.toString()}`);
+    startTransition(() => router.push(`${pathname}?${params.toString()}`));
   }
 
   function clearFilters() {
@@ -62,7 +63,7 @@ export default function ItemFilters({
     setMinPrice('');
     setMaxPrice('');
     setPriceError('');
-    router.push(pathname);
+    startTransition(() => router.push(pathname));
   }
 
   return (
@@ -104,10 +105,10 @@ export default function ItemFilters({
         {t('lowStockOnly')}
       </label>
       <div className="filter-actions">
-        <button type="submit" className="button button-primary">
-          {t('applyFilters')}
+        <button type="submit" className="button button-primary" disabled={isPending}>
+          {isPending ? 'Loading…' : t('applyFilters')}
         </button>
-        <button type="button" className="button button-subtle" onClick={clearFilters}>
+        <button type="button" className="button button-subtle" onClick={clearFilters} disabled={isPending}>
           {t('clear')}
         </button>
       </div>
