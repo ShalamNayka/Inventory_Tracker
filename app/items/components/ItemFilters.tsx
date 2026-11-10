@@ -10,15 +10,22 @@ export default function ItemFilters({
   initialQuery,
   initialCategory,
   initialLowStock,
+  initialMinPrice,
+  initialMaxPrice,
 }: {
   categories: Category[];
   initialQuery: string;
   initialCategory: string;
   initialLowStock: boolean;
+  initialMinPrice: string;
+  initialMaxPrice: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [lowStock, setLowStock] = useState(initialLowStock);
+  const [minPrice, setMinPrice] = useState(initialMinPrice);
+  const [maxPrice, setMaxPrice] = useState(initialMaxPrice);
+  const [priceError, setPriceError] = useState('');
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -26,6 +33,13 @@ export default function ItemFilters({
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const min = minPrice.trim() ? Number(minPrice) : undefined;
+    const max = maxPrice.trim() ? Number(maxPrice) : undefined;
+    if ((min !== undefined && (!Number.isFinite(min) || min < 0)) || (max !== undefined && (!Number.isFinite(max) || max < 0)) || (min !== undefined && max !== undefined && min > max)) {
+      setPriceError(t('priceRangeError'));
+      return;
+    }
+    setPriceError('');
     const params = new URLSearchParams(searchParams.toString());
     if (query.trim()) params.set('q', query.trim());
     else params.delete('q');
@@ -33,6 +47,10 @@ export default function ItemFilters({
     else params.delete('category');
     if (lowStock) params.set('lowStock', 'true');
     else params.delete('lowStock');
+    if (minPrice.trim()) params.set('minPrice', minPrice.trim());
+    else params.delete('minPrice');
+    if (maxPrice.trim()) params.set('maxPrice', maxPrice.trim());
+    else params.delete('maxPrice');
     params.delete('page');
     router.push(`${pathname}?${params.toString()}`);
   }
@@ -41,6 +59,9 @@ export default function ItemFilters({
     setQuery('');
     setCategory('');
     setLowStock(false);
+    setMinPrice('');
+    setMaxPrice('');
+    setPriceError('');
     router.push(pathname);
   }
 
@@ -54,6 +75,14 @@ export default function ItemFilters({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Name or SKU"
         />
+      </label>
+      <label className="filter-field">
+        <span>{t('minPrice')}</span>
+        <input type="number" min="0" step="0.01" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="₹100" />
+      </label>
+      <label className="filter-field">
+        <span>{t('maxPrice')}</span>
+        <input type="number" min="0" step="0.01" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="₹500" />
       </label>
       <label className="filter-field">
         <span>{t('categories')}</span>
@@ -82,6 +111,7 @@ export default function ItemFilters({
           {t('clear')}
         </button>
       </div>
+      {priceError && <p className="filter-error" role="alert">{priceError}</p>}
     </form>
   );
 }

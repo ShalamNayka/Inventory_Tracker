@@ -11,6 +11,8 @@ type ItemsSearchParams = Promise<{
   q?: string;
   category?: string;
   lowStock?: string;
+  minPrice?: string;
+  maxPrice?: string;
   page?: string;
 }>;
 
@@ -19,6 +21,10 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
   const query = params.q?.trim().toLowerCase() ?? '';
   const categoryFilter = params.category?.trim().toLowerCase() ?? '';
   const lowStockOnly = params.lowStock === 'true';
+  const parsedMinPrice = params.minPrice === undefined ? undefined : Number(params.minPrice);
+  const parsedMaxPrice = params.maxPrice === undefined ? undefined : Number(params.maxPrice);
+  const minPrice = parsedMinPrice !== undefined && Number.isFinite(parsedMinPrice) && parsedMinPrice >= 0 ? parsedMinPrice : undefined;
+  const maxPrice = parsedMaxPrice !== undefined && Number.isFinite(parsedMaxPrice) && parsedMaxPrice >= 0 ? parsedMaxPrice : undefined;
   const page = Math.max(1, Number(params.page ?? '1') || 1);
   const selectedCategory = categories.find(
     (category) =>
@@ -27,10 +33,10 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
   );
   const [items, totalItems, lowStockCount] = await Promise.all([
     selectedCategory || !categoryFilter
-      ? getItems({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, page, pageSize: 5 })
+      ? getItems({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, minPrice, maxPrice, page, pageSize: 5 })
       : Promise.resolve([]),
     selectedCategory || !categoryFilter
-      ? getItemCount({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly })
+      ? getItemCount({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, minPrice, maxPrice })
       : Promise.resolve(0),
     getItemCount({ lowStock: true }),
   ]);
@@ -41,6 +47,8 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
     if (params.q) next.set('q', params.q);
     if (params.category) next.set('category', params.category);
     if (params.lowStock === 'true') next.set('lowStock', 'true');
+    if (params.minPrice) next.set('minPrice', params.minPrice);
+    if (params.maxPrice) next.set('maxPrice', params.maxPrice);
     next.set('page', String(nextPage));
     return `?${next.toString()}`;
   };
@@ -79,6 +87,8 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
         initialQuery={params.q ?? ''}
         initialCategory={selectedCategory?.id ?? ''}
         initialLowStock={lowStockOnly}
+        initialMinPrice={params.minPrice ?? ''}
+        initialMaxPrice={params.maxPrice ?? ''}
       />
 
       <section className="results-section" aria-label="Product results">

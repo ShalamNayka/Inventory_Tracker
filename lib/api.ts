@@ -1,12 +1,13 @@
 import type { Category, Item, StockMovement } from '../src/types/inventory';
 import { prisma } from './prisma';
 
-type ItemQuery = { search?: string; categoryId?: string; lowStock?: boolean; page?: number; pageSize?: number };
+type ItemQuery = { search?: string; categoryId?: string; lowStock?: boolean; minPrice?: number; maxPrice?: number; page?: number; pageSize?: number };
 
 function itemWhere(query: ItemQuery = {}) {
   const search = query.search?.trim();
   return {
     ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    ...((query.minPrice !== undefined || query.maxPrice !== undefined) ? { price: { ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}), ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}) } } : {}),
     ...(search ? { OR: [{ name: { contains: search } }, { sku: { contains: search } }] } : {}),
   };
 }

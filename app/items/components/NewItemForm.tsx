@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { startTransition, useActionState, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createItemAction } from '../actions';
 import { createCategoryAction } from '../../categories/actions';
@@ -10,6 +10,8 @@ import type { Category } from '../../../src/types/inventory';
 
 function InlineCategoryCreator({ onCreated }: { onCreated: (category: { id: string; name: string }) => void }) {
   const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [lowStockThreshold, setLowStockThreshold] = useState('5');
   const [state, formAction, pending] = useActionState(createCategoryAction, emptyFormState);
   useEffect(() => {
     if (!state.message) return;
@@ -19,7 +21,14 @@ function InlineCategoryCreator({ onCreated }: { onCreated: (category: { id: stri
       setOpen(false);
     }
   }, [onCreated, state.createdCategory, state.message, state.success]);
-  return <div className="inline-category-creator"><button type="button" className="text-link inline-category-button" onClick={() => setOpen((value) => !value)}>＋ Add category</button>{open && <div className="inline-category-panel"><form action={formAction}><input name="name" required maxLength={60} placeholder="Category name" aria-label="New category name" /><input name="lowStockThreshold" type="number" min="0" step="1" defaultValue="5" required aria-label="New category low-stock threshold" /><button type="submit" className="button button-primary" disabled={pending}>{pending ? 'Saving…' : 'Save'}</button></form>{state.message && <small className={state.success ? 'success-message' : 'field-error'}>{state.message}</small>}</div>}</div>;
+  function saveCategory() {
+    const data = new FormData();
+    data.set('name', name);
+    data.set('lowStockThreshold', lowStockThreshold);
+    startTransition(() => formAction(data));
+  }
+
+  return <div className="inline-category-creator"><button type="button" className="text-link inline-category-button" onClick={() => setOpen((value) => !value)}>＋ Add category</button>{open && <div className="inline-category-panel"><input value={name} onChange={(event) => setName(event.target.value)} required maxLength={60} placeholder="Category name" aria-label="New category name" /><input value={lowStockThreshold} onChange={(event) => setLowStockThreshold(event.target.value)} type="number" min="0" step="1" required aria-label="New category low-stock threshold" /><button type="button" className="button button-primary" onClick={saveCategory} disabled={pending}>{pending ? 'Saving…' : 'Save'}</button>{state.message && <small className={state.success ? 'success-message' : 'field-error'}>{state.message}</small>}</div>}</div>;
 }
 
 export default function NewItemForm({ categories, onSuccess }: { categories: Category[]; onSuccess?: () => void }) {
