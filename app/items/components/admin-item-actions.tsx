@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import AdminOnly from '../../components/admin-only';
 import type { Category, Item } from '../../../src/types/inventory';
 import { deleteItemAction, updateItemAction } from '../admin-actions';
 import { emptyFormState } from '../form-state';
@@ -16,10 +17,14 @@ function EditForm({ item, categories, onClose }: { item: Item; categories: Categ
   return <form action={action} className="product-form admin-modal-form"><div className="form-grid"><label>Product name<input name="name" defaultValue={item.name} required maxLength={100} /></label><label>SKU code<input name="sku" defaultValue={item.sku ?? ''} required maxLength={50} /></label><label>Category<select name="categoryId" defaultValue={item.categoryId} required>{categories.map((category) => <option value={category.id} key={category.id}>{category.name}</option>)}</select></label><label>Unit price (₹)<input name="price" type="number" min="0.01" step="0.01" defaultValue={item.price} required /></label><label>Low-stock threshold<input name="lowStockThreshold" type="number" min="0" step="1" defaultValue={item.lowStockThreshold} required /></label></div>{state.message && <p className={state.success ? 'form-message success-message' : 'form-message'} role="status">{state.message}</p>}<div className="form-actions"><button className="button button-primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save changes'}</button><button className="button button-subtle" type="button" onClick={onClose}>Cancel</button></div></form>;
 }
 
-export default function AdminItemActions({ item, categories }: { item: Item; categories: Category[] }) {
+function AdminItemActionsContent({ item, categories }: { item: Item; categories: Category[] }) {
   const router = useRouter();
   const [modal, setModal] = useState<'edit' | 'stock' | null>(null);
   const [deleteState, deleteAction, deleting] = useActionState(deleteItemAction.bind(null, item.id), emptyFormState);
   const deleteProduct = () => { if (window.confirm(`Delete “${item.name}”? This also removes its stock history.`)) { void deleteAction(new FormData()); router.refresh(); } };
   return <><div className="admin-action-bar"><button className="action-button action-edit" type="button" onClick={() => setModal('edit')}>✎ Edit</button><button className="action-button action-stock" type="button" onClick={() => setModal('stock')}>↕ Stock</button><button className="action-button action-delete" type="button" onClick={deleteProduct} disabled={deleting}>⌫ Delete</button></div>{deleteState.message && <p className={deleteState.success ? 'action-message success-message' : 'action-message'} role="status">{deleteState.message}</p>}{modal === 'edit' && <Modal title={`Edit ${item.name}`} onClose={() => setModal(null)}><EditForm item={item} categories={categories} onClose={() => setModal(null)} /></Modal>}{modal === 'stock' && <Modal title={`Adjust stock · ${item.name}`} onClose={() => setModal(null)}><StockMovementForm item={item} /></Modal>}</>;
+}
+
+export default function AdminItemActions({ item, categories }: { item: Item; categories: Category[] }) {
+  return <AdminOnly><AdminItemActionsContent item={item} categories={categories} /></AdminOnly>;
 }
