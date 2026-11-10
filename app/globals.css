@@ -747,3 +747,73 @@ h2 {
     text-align: right;
   }
 }
+
+/* Admin product controls */
+.admin-action-bar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.action-button {
+  min-height: 34px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.action-button:hover { background: var(--primary-bg); color: var(--primary-dark); }
+.action-delete:hover { background: var(--danger-bg); color: var(--danger-dark); }
+.action-button:disabled { cursor: wait; opacity: 0.55; }
+.action-message { margin-top: 6px; color: var(--danger); font-size: 0.72rem; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(15 23 42 / 42%);
+  backdrop-filter: blur(3px);
+}
+
+.admin-modal {
+  width: min(680px, 100%);
+  max-height: min(760px, calc(100vh - 48px));
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgb(15 23 42 / 22%);
+  animation: modalSlideUp 160ms ease-out;
+}
+
+.admin-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.admin-modal-header h2 { font-size: 1.35rem; }
+.modal-description { margin-top: 6px; color: var(--text-muted); font-size: 0.82rem; }
+.modal-close { width: 34px; height: 34px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text-muted); font-size: 1.35rem; line-height: 1; }
+.modal-close:hover { color: var(--text-h); background: var(--primary-bg); }
+.admin-modal-form { gap: 18px; }
+.add-product-modal .product-form { padding: 0; }
+
+@media (max-width: 600px) {
+  .modal-backdrop { padding: 12px; }
+  .admin-modal { padding: 18px; max-height: calc(100vh - 24px); }
+  .admin-action-bar { gap: 5px; }
+  .action-button { font-size: 0.68rem; padding: 0 4px; }
+}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import ItemCard from './components/ItemCard';
 import ItemFilters from './components/ItemFilters';
-import AdminLink from '../components/admin-link';
+import AddProductModal from './components/add-product-modal';
 import { getCategories, getItems } from '../../lib/api';
 
 export const dynamic = 'force-dynamic';
@@ -51,9 +51,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
             Track stock levels, browse products, and review inventory health.
           </p>
         </div>
-        <AdminLink className="button button-primary" href="/items/new">
-          + Add product
-        </AdminLink>
+        <AddProductModal categories={categories} />
       </section>
 
       <section className="summary-grid" aria-label="Inventory summary">
@@ -92,6 +90,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
                 key={item.id}
                 item={item}
                 category={categories.find((category) => category.id === item.categoryId)}
+                categories={categories}
               />
             ))}
           </div>
