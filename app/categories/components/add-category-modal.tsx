@@ -11,11 +11,10 @@ function CategoryForm({ onSuccess }: { onSuccess: () => void }) {
   const [state, formAction, pending] = useActionState(createCategoryAction, emptyFormState);
 
   useEffect(() => {
-    if (!state.success) return;
-    window.dispatchEvent(new CustomEvent('inv_tracker_inventory_changed', { detail: { message: 'Category added successfully.' } }));
-    router.refresh();
-    onSuccess();
-  }, [onSuccess, router, state.success]);
+    if (!state.message) return;
+    window.dispatchEvent(new CustomEvent('inv_tracker_inventory_changed', { detail: { message: state.success ? 'Category added successfully.' : state.message, kind: state.success ? 'success' : 'error' } }));
+    if (state.success) { router.refresh(); onSuccess(); }
+  }, [onSuccess, router, state.message, state.success]);
 
   return <form action={formAction} className="product-form category-form"><label>Category name<input name="name" required maxLength={60} placeholder="e.g. Office supplies" /></label><label>Description<textarea name="description" maxLength={300} rows={3} placeholder="What belongs in this category?" /></label><label>Low-stock threshold<input name="lowStockThreshold" type="number" min="0" step="1" defaultValue="5" required /></label>{state.message && <p className={state.success ? 'form-message success-message' : 'form-message'} role="status">{state.message}</p>}<div className="form-actions"><button className="button button-primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Add category'}</button><button className="button button-subtle" type="button" onClick={onSuccess}>Cancel</button></div></form>;
 }

@@ -4,6 +4,7 @@ export type FormState = {
     Record<'name' | 'sku' | 'categoryId' | 'price' | 'stock' | 'lowStockThreshold', string>
   >;
   success?: boolean;
+  createdCategory?: { id: string; name: string };
 };
 
 export const emptyFormState: FormState = { message: '' };

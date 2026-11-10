@@ -2,7 +2,8 @@ import Link from 'next/link';
 import ItemCard from './components/ItemCard';
 import ItemFilters from './components/ItemFilters';
 import AddProductModal from './components/add-product-modal';
-import { getCategories, getItems } from '../../lib/api';
+import PaginationControls from './components/PaginationControls';
+import { getCategories, getItemCount, getItems } from '../../lib/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,14 +25,17 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
       category.id.trim().toLowerCase() === categoryFilter ||
       category.name.trim().toLowerCase() === categoryFilter,
   );
-  const [items, lowStockItems] = await Promise.all([
+  const [items, totalItems, lowStockCount] = await Promise.all([
     selectedCategory || !categoryFilter
-      ? getItems({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, page, pageSize: 6 })
+      ? getItems({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, page, pageSize: 5 })
       : Promise.resolve([]),
-    getItems({ lowStock: true, page: 1, pageSize: 100 }),
+    selectedCategory || !categoryFilter
+      ? getItemCount({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly })
+      : Promise.resolve(0),
+    getItemCount({ lowStock: true }),
   ]);
   const filteredItems = items;
-  const lowStockCount = lowStockItems.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / 5));
   const queryString = (nextPage: number) => {
     const next = new URLSearchParams();
     if (params.q) next.set('q', params.q);
@@ -41,6 +45,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
     return `?${next.toString()}`;
   };
 
+  const legacyPagination = false;
   return (
     <div className="page-stack">
       <section className="page-heading">
@@ -57,7 +62,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
       <section className="summary-grid" aria-label="Inventory summary">
         <article className="summary-card">
           <span>Total products</span>
-          <strong>{items.length}</strong>
+          <strong>{totalItems}</strong>
         </article>
         <article className="summary-card">
           <span>Low stock</span>
@@ -80,7 +85,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
         <div className="section-heading">
           <div>
             <p className="eyebrow">Catalog</p>
-            <h2>{filteredItems.length} products</h2>
+            <h2>{totalItems} products</h2>
           </div>
         </div>
         {filteredItems.length > 0 ? (
@@ -103,11 +108,13 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
             <p>Try changing your search or filters, or add a new product.</p>
           </div>
         )}
-        <nav className="pagination" aria-label="Product pages">
+        <p className="pagination-summary">Showing {totalItems === 0 ? 0 : (page - 1) * 5 + 1}–{Math.min(page * 5, totalItems)} of {totalItems} products</p>
+        <PaginationControls page={page} totalPages={totalPages} previousHref={queryString(Math.max(1, page - 1))} nextHref={queryString(Math.min(totalPages, page + 1))} pageHrefs={Array.from({ length: totalPages }, (_, index) => queryString(index + 1))} />
+        {legacyPagination && <nav className="pagination" aria-label="Product pages">
           {page > 1 && <Link className="text-link" href={queryString(page - 1)}>← Previous</Link>}
           <span className="muted-copy">Page {page}</span>
           {filteredItems.length === 6 && <Link className="text-link" href={queryString(page + 1)}>Next →</Link>}
-        </nav>
+        </nav>}
       </section>
     </div>
   );

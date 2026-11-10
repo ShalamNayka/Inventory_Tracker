@@ -3,6 +3,14 @@ import { prisma } from './prisma';
 
 type ItemQuery = { search?: string; categoryId?: string; lowStock?: boolean; page?: number; pageSize?: number };
 
+function itemWhere(query: ItemQuery = {}) {
+  const search = query.search?.trim();
+  return {
+    ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    ...(search ? { OR: [{ name: { contains: search } }, { sku: { contains: search } }] } : {}),
+  };
+}
+
 function toItem(item: { id: string; name: string; sku: string | null; categoryId: string; price: number; stock: number; lowStockThreshold: number }): Item {
   return { ...item, sku: item.sku ?? undefined };
 }
@@ -18,17 +26,19 @@ function toMovement(movement: { id: string; itemId: string; type: 'IN' | 'OUT'; 
 export async function getItems(query: ItemQuery = {}): Promise<Item[]> {
   const page = Math.max(1, query.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 25));
-  const search = query.search?.trim();
   const items = await prisma.item.findMany({
-    where: {
-      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
-      ...(search ? { OR: [{ name: { contains: search } }, { sku: { contains: search } }] } : {}),
-    },
+    where: itemWhere(query),
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
     ...(query.lowStock ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
   });
   const filtered = query.lowStock ? items.filter((item) => item.stock <= item.lowStockThreshold).slice((page - 1) * pageSize, page * pageSize) : items;
   return filtered.map(toItem);
+}
+
+export async function getItemCount(query: ItemQuery = {}): Promise<number> {
+  if (!query.lowStock) return prisma.item.count({ where: itemWhere(query) });
+  const items = await prisma.item.findMany({ where: itemWhere(query), select: { stock: true, lowStockThreshold: true } });
+  return items.filter((item) => item.stock <= item.lowStockThreshold).length;
 }
 
 export async function getItem(id: string): Promise<Item | null> {

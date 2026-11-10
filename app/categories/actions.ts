@@ -18,10 +18,11 @@ export async function createCategoryAction(_previousState: FormState, formData: 
   });
   if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? 'Invalid category details.' };
 
+  const id = crypto.randomUUID();
   try {
     await prisma.category.create({
       data: {
-        id: crypto.randomUUID(),
+        id,
         name: parsed.data.name,
         description: parsed.data.description || null,
         lowStockThreshold: parsed.data.lowStockThreshold,
@@ -35,5 +36,5 @@ export async function createCategoryAction(_previousState: FormState, formData: 
   revalidatePath('/categories');
   revalidatePath('/items');
   revalidatePath('/');
-  return { message: 'Category created successfully.', success: true };
+  return { message: 'Category created successfully.', success: true, createdCategory: { id, name: parsed.data.name } };
 }

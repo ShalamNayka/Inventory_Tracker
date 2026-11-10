@@ -5,20 +5,22 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import NotificationCenter from './notification-center-integrated';
+import { useLanguage } from './language-context';
 
 type Role = 'admin' | 'viewer';
 type User = { username: string; role: Role };
 
 const links = [
-  { href: '/', icon: '📊', label: 'Overview' },
-  { href: '/items', icon: '📦', label: 'Inventory' },
-  { href: '/stock-history', icon: '📋', label: 'Stock History' },
-  { href: '/categories', icon: '🗂️', label: 'Categories' },
+  { href: '/', icon: '📊', label: 'overview' },
+  { href: '/items', icon: '📦', label: 'inventory' },
+  { href: '/stock-history', icon: '📋', label: 'stockHistory' },
+  { href: '/categories', icon: '🗂️', label: 'categories' },
 ];
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -58,13 +60,12 @@ export default function DashboardShell({ children }: { children: React.ReactNode
         <div className="sidebar-logo"><div className="logo-main"><span className="logo-icon">📦</span>{!collapsed && <div className="logo-text"><h2>InvTracker</h2><p>Inventory Management</p></div>}</div></div>
         <button className="sidebar-collapse-toggle" type="button" onClick={toggleSidebar} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? '›' : '‹'}</button>
         <nav className="sidebar-nav" aria-label="Main navigation">
-          {links.map((link) => <Link key={link.href} href={link.href} className={`nav-link${pathname === link.href ? ' active' : ''}`} title={collapsed ? link.label : undefined}><span className="nav-icon">{link.icon}</span>{!collapsed && <span className="nav-label">{link.label}</span>}</Link>)}
-          {user.role === 'admin' && <Link href="/items/new" className="nav-link"><span className="nav-icon">＋</span>{!collapsed && <span className="nav-label">Add Product</span>}</Link>}
+          {links.map((link) => <Link key={link.href} href={link.href} className={`nav-link${pathname === link.href ? ' active' : ''}`} title={collapsed ? t(link.label) : undefined}><span className="nav-icon">{link.icon}</span>{!collapsed && <span className="nav-label">{t(link.label)}</span>}</Link>)}
         </nav>
         <div className="sidebar-footer">{collapsed ? <span className="footer-mini-badge">{user.role === 'admin' ? '🔑' : '👁️'}</span> : <><div className="footer-role">{user.username}</div><div className="footer-sub">{user.role === 'admin' ? 'Administrator' : 'Read-only viewer'}</div></>}</div>
       </aside>
       <main className="main-content">
-        <header className="header"><div className="header-left"><button className="header-menu-btn" type="button" onClick={toggleSidebar} aria-label="Toggle navigation menu">☰</button><span className="header-title">Inventory Operations</span></div><div className="header-right"><NotificationCenter isAdmin={user.role === 'admin'} /><span className={`badge badge-${user.role === 'admin' ? 'admin' : 'viewer'} header-role-badge`}>{user.role === 'admin' ? '🔑 Admin' : '👁️ Viewer'}</span><button className="btn-secondary btn-sm logout-btn" type="button" onClick={logout}>Sign out</button></div></header>
+        <header className="header"><div className="header-left"><button className="header-menu-btn" type="button" onClick={toggleSidebar} aria-label="Toggle navigation menu">☰</button><span className="header-title">{t('operations')}</span></div><div className="header-right"><NotificationCenter isAdmin={user.role === 'admin'} /><span className={`badge badge-${user.role === 'admin' ? 'admin' : 'viewer'} header-role-badge`}>{user.role === 'admin' ? '🔑 Admin' : '👁️ Viewer'}</span><button className="btn-secondary btn-sm logout-btn" type="button" onClick={logout}>{t('signOut')}</button></div></header>
         {children}
       </main>
     </div>

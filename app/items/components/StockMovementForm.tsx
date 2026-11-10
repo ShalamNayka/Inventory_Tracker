@@ -1,23 +1,28 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Item } from '../../../src/types/inventory';
 import { stockMovementAction } from '../actions';
 import { emptyFormState } from '../form-state';
 
-export default function StockMovementForm({ item }: { item: Item }) {
+export default function StockMovementForm({ item, onSuccess }: { item: Item; onSuccess?: () => void }) {
+  const router = useRouter();
   const action = stockMovementAction.bind(null, item.id);
   const [state, formAction, isPending] = useActionState(action, emptyFormState);
+  const [submitted, setSubmitted] = useState<{ type: 'IN' | 'OUT'; quantity: number } | null>(null);
 
   useEffect(() => {
-    if (!state.success) return;
+    if (!state.message || !submitted) return;
+    const direction = submitted.type === 'IN' ? 'added' : 'removed';
     window.dispatchEvent(new CustomEvent('inv_tracker_inventory_changed', {
-      detail: { message: `${item.name} stock was updated.` },
+      detail: { message: state.success ? `${item.name} — ${submitted.quantity} units ${direction} successfully.` : state.message, kind: state.success ? 'success' : 'error' },
     }));
-  }, [item.name, state.success]);
+    if (state.success) { router.refresh(); window.dispatchEvent(new Event('inv_tracker_stock_succeeded')); onSuccess?.(); }
+  }, [item.name, onSuccess, router, state.message, state.success, submitted]);
 
   return (
-    <form action={formAction} className="movement-form">
+    <form action={formAction} className="movement-form" onSubmit={(event) => { const data = new FormData(event.currentTarget); setSubmitted({ type: data.get('type') === 'OUT' ? 'OUT' : 'IN', quantity: Number(data.get('quantity')) }); }}>
       <h2>Adjust stock</h2>
       {state.message && (
         <p className={state.success ? 'form-message success-message' : 'form-message'} role="status">

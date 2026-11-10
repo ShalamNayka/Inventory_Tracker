@@ -1,34 +1,58 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createItemAction } from '../actions';
+import { createCategoryAction } from '../../categories/actions';
 import { emptyFormState } from '../form-state';
 import type { Category } from '../../../src/types/inventory';
 
-export default function NewItemForm({ categories }: { categories: Category[] }) {
+function InlineCategoryCreator({ onCreated }: { onCreated: (category: { id: string; name: string }) => void }) {
+  const [open, setOpen] = useState(false);
+  const [state, formAction, pending] = useActionState(createCategoryAction, emptyFormState);
+  useEffect(() => {
+    if (!state.message) return;
+    window.dispatchEvent(new CustomEvent('inv_tracker_inventory_changed', { detail: { message: state.success ? 'Category added successfully.' : state.message, kind: state.success ? 'success' : 'error' } }));
+    if (state.success && state.createdCategory) {
+      onCreated(state.createdCategory);
+      setOpen(false);
+    }
+  }, [onCreated, state.createdCategory, state.message, state.success]);
+  return <div className="inline-category-creator"><button type="button" className="text-link inline-category-button" onClick={() => setOpen((value) => !value)}>＋ Add category</button>{open && <div className="inline-category-panel"><form action={formAction}><input name="name" required maxLength={60} placeholder="Category name" aria-label="New category name" /><input name="lowStockThreshold" type="number" min="0" step="1" defaultValue="5" required aria-label="New category low-stock threshold" /><button type="submit" className="button button-primary" disabled={pending}>{pending ? 'Saving…' : 'Save'}</button></form>{state.message && <small className={state.success ? 'success-message' : 'field-error'}>{state.message}</small>}</div>}</div>;
+}
+
+export default function NewItemForm({ categories, onSuccess }: { categories: Category[]; onSuccess?: () => void }) {
   const [state, formAction, isPending] = useActionState(createItemAction, emptyFormState);
+  const [availableCategories, setAvailableCategories] = useState(categories);
+  const [selectedCategory, setSelectedCategory] = useState('');
   const [submittedProduct, setSubmittedProduct] = useState<{ name: string; stock: number; threshold: number } | null>(null);
 
   useEffect(() => {
-    if (!state.success || !submittedProduct) return;
+    if (!state.message || !submittedProduct) return;
     const lowStock = submittedProduct.stock <= submittedProduct.threshold;
     window.dispatchEvent(new CustomEvent('inv_tracker_inventory_changed', {
       detail: {
-        message: lowStock
-          ? `${submittedProduct.name} was added with low stock.`
-          : `${submittedProduct.name} was added successfully.`,
+        message: state.success
+          ? lowStock ? `${submittedProduct.name} was added with low stock.` : `${submittedProduct.name} was added successfully.`
+          : state.message,
+        kind: state.success ? 'success' : 'error',
       },
     }));
-  }, [state.success, submittedProduct]);
+    if (state.success) {
+      window.dispatchEvent(new Event('inv_tracker_product_created'));
+      onSuccess?.();
+    }
+  }, [onSuccess, state.message, state.success, submittedProduct]);
 
   return (
     <form action={formAction} className="product-form" onSubmit={(event) => {
       const form = event.currentTarget;
+      const data = new FormData(form);
       setSubmittedProduct({
-        name: String(new FormData(form).get('name') ?? ''),
-        stock: Number(new FormData(form).get('stock')),
-        threshold: Number(new FormData(form).get('lowStockThreshold')),
+        name: String(data.get('name') ?? ''),
+        stock: Number(data.get('stock')),
+        threshold: Number(data.get('lowStockThreshold')),
       });
     }}>
       {state.message && (
@@ -49,16 +73,17 @@ export default function NewItemForm({ categories }: { categories: Category[] }) 
         </label>
         <label>
           Category <span aria-hidden="true">*</span>
-          <select name="categoryId" required defaultValue="">
+          <select name="categoryId" required value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)}>
             <option value="" disabled>
               Select a category
             </option>
-            {categories.map((category) => (
+            {availableCategories.map((category) => (
               <option value={category.id} key={category.id}>
                 {category.name}
               </option>
             ))}
           </select>
+          <InlineCategoryCreator onCreated={(category) => { setAvailableCategories((current) => [...current, category]); setSelectedCategory(category.id); }} />
           {state.errors?.categoryId && (
             <small className="field-error">{state.errors.categoryId}</small>
           )}

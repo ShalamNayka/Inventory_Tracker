@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import type { Category } from '../../../src/types/inventory';
+import { useLanguage } from '../../components/language-context';
 
 export default function ItemFilters({
   categories,
@@ -21,6 +22,7 @@ export default function ItemFilters({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,6 +33,7 @@ export default function ItemFilters({
     else params.delete('category');
     if (lowStock) params.set('lowStock', 'true');
     else params.delete('lowStock');
+    params.delete('page');
     router.push(`${pathname}?${params.toString()}`);
   }
 
@@ -44,7 +47,7 @@ export default function ItemFilters({
   return (
     <form className="filters-panel" onSubmit={applyFilters}>
       <label className="filter-field">
-        <span>Search products</span>
+        <span>{t('searchProducts')}</span>
         <input
           type="search"
           value={query}
@@ -53,9 +56,9 @@ export default function ItemFilters({
         />
       </label>
       <label className="filter-field">
-        <span>Category</span>
+        <span>{t('categories')}</span>
         <select value={category} onChange={(event) => setCategory(event.target.value)}>
-          <option value="">All categories</option>
+          <option value="">{t('allCategories')}</option>
           {categories.map((item) => (
             <option value={item.id} key={item.id}>
               {item.name}
@@ -69,14 +72,14 @@ export default function ItemFilters({
           checked={lowStock}
           onChange={(event) => setLowStock(event.target.checked)}
         />
-        Low stock only
+        {t('lowStockOnly')}
       </label>
       <div className="filter-actions">
         <button type="submit" className="button button-primary">
-          Apply filters
+          {t('applyFilters')}
         </button>
         <button type="button" className="button button-subtle" onClick={clearFilters}>
-          Clear
+          {t('clear')}
         </button>
       </div>
     </form>
