@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import AdminOnly from '../../components/admin-only';
 import type { Category, Item } from '../../../src/types/inventory';
 import { deleteItemAction, updateItemAction } from '../admin-actions';
@@ -9,7 +10,12 @@ import { emptyFormState } from '../form-state';
 import StockMovementForm from './StockMovementForm';
 
 function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
-  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="admin-modal" role="dialog" aria-modal="true" aria-label={title}><div className="admin-modal-header"><div><p className="eyebrow">Admin control</p><h2>{title}</h2></div><button className="modal-close" type="button" onClick={onClose} aria-label="Close dialog">×</button></div>{children}</section></div>;
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, []);
+  return createPortal(<div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="admin-modal" role="dialog" aria-modal="true" aria-label={title}><div className="admin-modal-header"><div><p className="eyebrow">Admin control</p><h2>{title}</h2></div><button className="modal-close" type="button" onClick={onClose} aria-label="Close dialog">×</button></div>{children}</section></div>, document.body);
 }
 
 function EditForm({ item, categories, onClose }: { item: Item; categories: Category[]; onClose: () => void }) {
