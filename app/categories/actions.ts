@@ -2,6 +2,7 @@
 
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { prisma } from '../../lib/prisma';
+import { requireAdmin } from '../../lib/auth';
 import { categorySchema } from '../../src/schemas/inventorySchemas';
 import type { FormState } from '../items/form-state';
 
@@ -11,6 +12,7 @@ function numberValue(formData: FormData, key: string) {
 }
 
 export async function createCategoryAction(_previousState: FormState, formData: FormData): Promise<FormState> {
+  try { await requireAdmin(); } catch { return { message: 'Administrator access is required.' }; }
   const parsed = categorySchema.safeParse({
     name: formData.get('name'),
     description: formData.get('description') ?? '',

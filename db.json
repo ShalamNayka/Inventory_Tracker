@@ -289,6 +289,5 @@
       "message": "Wireless Mouse has 0 units remaining.",
       "id": "nLphCpBOLBw"
     }
-  ],
-  "$schema": "./node_modules/json-server/schema.json"
+  ]
 }

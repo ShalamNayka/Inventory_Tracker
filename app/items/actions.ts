@@ -2,6 +2,7 @@
 
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { prisma } from '../../lib/prisma';
+import { requireAdmin } from '../../lib/auth';
 import { itemSchema, stockMovementFormSchema } from '../../src/schemas/inventorySchemas';
 import type { FormState } from './form-state';
 
@@ -14,6 +15,7 @@ export async function createItemAction(
   _previousState: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  try { await requireAdmin(); } catch { return { message: 'Administrator access is required.' }; }
   const parsed = itemSchema.safeParse({
     name: formData.get('name'),
     sku: formData.get('sku'),
@@ -42,8 +44,8 @@ export async function createItemAction(
 
   try {
     await prisma.item.create({ data: { id: crypto.randomUUID(), ...parsed.data } });
-  } catch (error) {
-    return { message: error instanceof Error ? error.message : 'Failed to create product.' };
+  } catch {
+    return { message: 'Failed to create product.' };
   }
 
   revalidateTag('items', 'max');
@@ -56,6 +58,7 @@ export async function stockMovementAction(
   _previousState: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  try { await requireAdmin(); } catch { return { message: 'Administrator access is required.' }; }
   const parsed = stockMovementFormSchema.safeParse({
     type: formData.get('type'),
     quantity: formNumber(formData, 'quantity'),
@@ -87,7 +90,7 @@ export async function stockMovementAction(
       });
     });
   } catch (error) {
-    return { message: error instanceof Error ? error.message : 'Failed to save stock movement.' };
+    return { message: error instanceof Error && error.message.startsWith('Cannot remove') ? error.message : 'Failed to save stock movement.' };
   }
 
   revalidateTag('items', 'max');

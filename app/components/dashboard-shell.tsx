@@ -26,14 +26,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem('inv_tracker_auth');
-      if (stored) setUser(JSON.parse(stored) as User);
-      setCollapsed(window.localStorage.getItem('inv_tracker_sidebar_collapsed') === 'true');
-    } catch {
-      setUser(null);
-    }
-    setReady(true);
+    let active = true;
+    setCollapsed(window.localStorage.getItem('inv_tracker_sidebar_collapsed') === 'true');
+    fetch('/api/auth/session').then((response) => response.json()).then((session: User | null) => { if (active) setUser(session); }).catch(() => { if (active) setUser(null); }).finally(() => { if (active) setReady(true); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -48,7 +44,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     window.localStorage.setItem('inv_tracker_sidebar_collapsed', String(next));
     return next;
   });
-  const logout = () => {
+  const logout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
     window.localStorage.removeItem('inv_tracker_auth');
     setUser(null);
     router.replace('/login');

@@ -6,7 +6,9 @@ import { useEffect, useState } from 'react';
 export default function AdminOnly({ children, fallback = null }: { children: React.ReactNode; fallback?: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
-    try { setIsAdmin((JSON.parse(window.localStorage.getItem('inv_tracker_auth') ?? 'null') as { role?: string } | null)?.role === 'admin'); } catch { setIsAdmin(false); }
+    let active = true;
+    fetch('/api/auth/session').then((response) => response.json()).then((session: { role?: string } | null) => { if (active) setIsAdmin(session?.role === 'admin'); }).catch(() => { if (active) setIsAdmin(false); });
+    return () => { active = false; };
   }, []);
   return isAdmin ? <>{children}</> : <>{fallback}</>;
 }

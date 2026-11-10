@@ -58,7 +58,7 @@ The application supports:
 
 6. Open [http://localhost:3000](http://localhost:3000).
 
-The login screen is a local demo login. Choose Admin or Viewer, enter any username, and use a password with at least four characters. Admin and Viewer access is stored in browser local storage for demonstration purposes.
+The login screen validates credentials on the server and stores only the signed session cookie as the authorization source. Browser local storage is used only to keep the UI role display in sync.
 
 ## Environment variables
 
@@ -66,9 +66,16 @@ Create a `.env` file in the project root:
 
 ```env
 DATABASE_URL="file:./dev.db"
+AUTH_SECRET="replace-with-a-long-random-secret"
+ADMIN_USERNAME="admin@inventory.com"
+ADMIN_PASSWORD="replace-with-admin-password"
+VIEWER_USERNAME="viewer@inventory.com"
+VIEWER_PASSWORD="replace-with-viewer-password"
 ```
 
 `DATABASE_URL` is the SQLite connection string used by Prisma and the seed script. The included `dev.db` file is the local development database. Do not commit production credentials or private database files.
+`AUTH_SECRET` signs the server-side session cookie and must be set to a long random value in production.
+The role credentials control who may sign in as Admin or Viewer. In development, the fallback demo password is `password123` when these variables are omitted; configure all four credential variables outside local demos.
 
 ## Useful commands
 
