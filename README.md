@@ -1,32 +1,119 @@
 # Inventory Tracker
 
-Inventory Tracker is moving from Vite + React to the Next.js App Router on the
-`day-3-nextjs` branch. The existing JSON Server remains the inventory backend.
+Inventory Tracker is a Next.js App Router inventory management application. It uses Prisma 7 with SQLite, server actions, Zod validation, and role-aware UI controls for Admin and Viewer users.
 
-## Run the application
+The application supports:
 
-Start the API and frontend in separate terminals:
+- Product and category management
+- Admin-only create, edit, delete, stock-in, stock-out, and category actions
+- Viewer read-only access
+- Low-stock and out-of-stock notifications
+- Search, category, low-stock, and minimum/maximum price filters
+- Five products per page with stable pagination
+- Stock movement history
+- English, Kannada, Hindi, and Telugu UI labels
+- `GET /api/items?lowStock=true` for low-stock items
 
-```sh
-npm run server
-npm run dev
+## Tech stack
+
+- Next.js 16 and React 19
+- TypeScript
+- Prisma 7
+- SQLite with `better-sqlite3`
+- Zod
+- Vitest and Testing Library
+
+## Requirements
+
+- Node.js 20 or newer
+- npm
+
+## Setup
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Create the environment file described below.
+
+3. Generate the Prisma client:
+
+   ```bash
+   npx prisma generate --config prisma7.config.ts
+   ```
+
+4. Seed the local SQLite database:
+
+   ```bash
+   npm run db:seed
+   ```
+
+5. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+6. Open [http://localhost:3000](http://localhost:3000).
+
+The login screen is a local demo login. Choose Admin or Viewer, enter any username, and use a password with at least four characters. Admin and Viewer access is stored in browser local storage for demonstration purposes.
+
+## Environment variables
+
+Create a `.env` file in the project root:
+
+```env
+DATABASE_URL="file:./dev.db"
 ```
 
-The JSON Server listens on `http://localhost:3001`. Set `INVENTORY_API_URL` to
-override this address.
+`DATABASE_URL` is the SQLite connection string used by Prisma and the seed script. The included `dev.db` file is the local development database. Do not commit production credentials or private database files.
 
-## App Router routes
+## Useful commands
 
-- `/items` — Server-rendered, searchable inventory with category and low-stock filters.
-- `/items/[id]` — Fresh product details, stock adjustments, and streamed stock history.
-- `/items/new` — Product creation with required-field and duplicate-SKU validation.
+```bash
+npm run dev          # Start Next.js development mode
+npm run build        # Create a production build
+npm run start        # Start the production server
+npm run lint         # Run ESLint
+npm run typecheck    # Run TypeScript checks
+npm test             # Run the test suite
+npm run db:seed      # Seed SQLite from db.json
+```
 
-Product lists and categories are cached for 60 seconds. Product details and stock
-history are fetched fresh. The list cache is revalidated after inventory changes.
+## API example
 
-## Scripts
+Request low-stock inventory from the route handler:
 
-- `npm run dev`, `npm run build`, `npm run start` — Next.js application.
-- `npm run server` — JSON Server backend.
-- `npm test`, `npm run lint`, `npm run typecheck` — Tests and code checks.
-- `npm run dev:vite`, `npm run build:vite` — Retained Day 1/Day 2 Vite app.
+```text
+GET http://localhost:3000/api/items?lowStock=true
+```
+
+The inventory page uses database-side search, price filtering, category filtering, low-stock filtering, `skip`/`take` pagination, and stable ordering by product name and ID.
+
+## Screenshots
+
+### Admin inventory
+
+Admin users can see product controls and the Add Product button.
+
+![Admin inventory](public/screenshots/inventory-admin.png)
+
+### Viewer inventory
+
+Viewer users can browse products and stock history, but product mutation controls are hidden.
+
+![Viewer inventory](public/screenshots/inventory-viewer.png)
+
+## Project structure
+
+```text
+app/                 Next.js routes, pages, server actions, and UI components
+app/api/items/       Inventory route handler
+lib/                 Prisma client and database query helpers
+prisma/              Prisma schema and seed script
+generated/prisma/    Generated Prisma client
+src/                 Shared types and retained Day 1/Day 2 UI code
+public/screenshots/  README screenshots
+```
