@@ -1,6 +1,6 @@
 # Inventory Tracker
 
-Inventory Tracker is a Next.js App Router inventory management application. It uses Prisma 7 with SQLite, server actions, Zod validation, and role-aware UI controls for Admin and Viewer users.
+Inventory Tracker is a Next.js App Router inventory management application. It uses Prisma 7 with PostgreSQL, server actions, Zod validation, and role-aware UI controls for Admin and Viewer users.
 
 The application supports:
 
@@ -19,7 +19,7 @@ The application supports:
 - Next.js 16 and React 19
 - TypeScript
 - Prisma 7
-- SQLite with `better-sqlite3`
+- PostgreSQL with `@prisma/adapter-pg`
 - Zod
 - Vitest and Testing Library
 
@@ -27,6 +27,7 @@ The application supports:
 
 - Node.js 20 or newer
 - npm
+- A PostgreSQL database (local or hosted)
 
 ## Setup
 
@@ -44,9 +45,10 @@ The application supports:
    npx prisma generate --config prisma7.config.ts
    ```
 
-4. Seed the local SQLite database:
+4. Create the tables, then load the sample data. Seeding again resets the sample products to their original values:
 
    ```bash
+   npm run db:migrate
    npm run db:seed
    ```
 
@@ -65,7 +67,7 @@ The login screen validates credentials on the server and stores only the signed 
 Create a `.env` file in the project root:
 
 ```env
-DATABASE_URL="file:./dev.db"
+DATABASE_URL="postgresql://user:password@localhost:5432/inventory_tracker"
 AUTH_SECRET="replace-with-a-long-random-secret"
 ADMIN_USERNAME="admin@inventory.com"
 ADMIN_PASSWORD="replace-with-admin-password"
@@ -73,7 +75,10 @@ VIEWER_USERNAME="viewer@inventory.com"
 VIEWER_PASSWORD="replace-with-viewer-password"
 ```
 
-`DATABASE_URL` is the SQLite connection string used by Prisma and the seed script. The included `dev.db` file is the local development database. Do not commit production credentials or private database files.
+`DATABASE_URL` is the PostgreSQL connection string used by the app, the Prisma CLI, and the seed script. It must also be set where the app is built and deployed. Do not commit production credentials.
+
+To move data from an older SQLite `dev.db` into a new, empty PostgreSQL database, run `npm run db:import-sqlite` after `npm run db:migrate`, instead of seeding (needs Node.js 22.13 or newer).
+
 `AUTH_SECRET` signs the server-side session cookie and must be set to a long random value in production.
 The role credentials control who may sign in as Admin or Viewer. In development, the fallback demo password is `password123` when these variables are omitted; configure all four credential variables outside local demos.
 
@@ -86,7 +91,8 @@ npm run start        # Start the production server
 npm run lint         # Run ESLint
 npm run typecheck    # Run TypeScript checks
 npm test             # Run the test suite
-npm run db:seed      # Seed SQLite from db.json
+npm run db:migrate   # Apply database migrations
+npm run db:seed      # Seed PostgreSQL from db.json
 ```
 
 ## API example

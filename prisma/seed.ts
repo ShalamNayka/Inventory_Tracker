@@ -1,6 +1,6 @@
+import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
-import { PrismaClient } from '../generated/prisma/client';
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import { prisma } from '../lib/prisma';
 
 type SeedData = {
   categories: Array<{
@@ -28,10 +28,6 @@ type SeedData = {
   }>;
 };
 
-const adapter = new PrismaBetterSqlite3({
-  url: process.env.DATABASE_URL ?? 'file:./dev.db',
-});
-const prisma = new PrismaClient({ adapter });
 const data = JSON.parse(await readFile(new URL('../db.json', import.meta.url), 'utf8')) as SeedData;
 
 for (const category of data.categories) {

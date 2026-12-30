@@ -12,7 +12,7 @@ function lowStockConditions(query: ItemQuery) {
   if (query.maxPrice !== undefined) conditions.push(Prisma.sql`"price" <= ${query.maxPrice}`);
   if (search) {
     const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
-    conditions.push(Prisma.sql`("name" LIKE ${pattern} ESCAPE '\\' OR "sku" LIKE ${pattern} ESCAPE '\\')`);
+    conditions.push(Prisma.sql`("name" ILIKE ${pattern} ESCAPE '\\' OR "sku" ILIKE ${pattern} ESCAPE '\\')`);
   }
   return Prisma.join(conditions, ' AND ');
 }
@@ -22,7 +22,7 @@ function itemWhere(query: ItemQuery = {}) {
   return {
     ...(query.categoryId ? { categoryId: query.categoryId } : {}),
     ...((query.minPrice !== undefined || query.maxPrice !== undefined) ? { price: { ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}), ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}) } } : {}),
-    ...(search ? { OR: [{ name: { contains: search } }, { sku: { contains: search } }] } : {}),
+    ...(search ? { OR: [{ name: { contains: search, mode: 'insensitive' as const } }, { sku: { contains: search, mode: 'insensitive' as const } }] } : {}),
   };
 }
 

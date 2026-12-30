@@ -70,15 +70,17 @@ export async function stockMovementAction(
 
   try {
     await prisma.$transaction(async (tx) => {
-      const item = await tx.item.findUnique({ where: { id: itemId } });
-      if (!item) throw new Error('This product no longer exists.');
-      if (parsed.data.type === 'OUT' && parsed.data.quantity > item.stock) {
-        throw new Error(`Cannot remove ${parsed.data.quantity} units; only ${item.stock} are available.`);
+      const { type, quantity } = parsed.data;
+      // Check and change stock in one statement so simultaneous movements cannot overwrite each other.
+      const updated = await tx.item.updateMany({
+        where: { id: itemId, ...(type === 'OUT' ? { stock: { gte: quantity } } : {}) },
+        data: { stock: type === 'IN' ? { increment: quantity } : { decrement: quantity } },
+      });
+      if (updated.count === 0) {
+        const item = await tx.item.findUnique({ where: { id: itemId } });
+        if (!item) throw new Error('This product no longer exists.');
+        throw new Error(`Cannot remove ${quantity} units; only ${item.stock} are available.`);
       }
-      const nextStock = parsed.data.type === 'IN'
-        ? item.stock + parsed.data.quantity
-        : item.stock - parsed.data.quantity;
-      await tx.item.update({ where: { id: itemId }, data: { stock: nextStock } });
       await tx.stockMovement.create({
         data: {
           id: crypto.randomUUID(),
