@@ -2,7 +2,7 @@ import type { Category, Item, StockMovement } from '../src/types/inventory';
 import { Prisma } from '../generated/prisma/client';
 import { prisma } from './prisma';
 
-type ItemQuery = { search?: string; categoryId?: string; lowStock?: boolean; minPrice?: number; maxPrice?: number; page?: number; pageSize?: number };
+type ItemQuery = { search?: string; categoryId?: string; lowStock?: boolean; minPrice?: number; maxPrice?: number; sort?: 'stock-asc' | 'stock-desc'; page?: number; pageSize?: number };
 
 function lowStockConditions(query: ItemQuery) {
   const conditions: Prisma.Sql[] = [Prisma.sql`"stock" <= "lowStockThreshold"`];
@@ -42,12 +42,19 @@ export async function getItems(query: ItemQuery = {}): Promise<Item[]> {
   const page = Math.max(1, query.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 25));
   if (query.lowStock) {
-    const items = await prisma.$queryRaw<Array<{ id: string; name: string; sku: string | null; categoryId: string; price: number; stock: number; lowStockThreshold: number }>>(Prisma.sql`SELECT "id", "name", "sku", "categoryId", "price", "stock", "lowStockThreshold" FROM "Item" WHERE ${lowStockConditions(query)} ORDER BY "name" ASC, "id" ASC LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`);
+    const orderBy = query.sort === 'stock-desc'
+      ? Prisma.sql`"stock" DESC, "name" ASC, "id" ASC`
+      : query.sort === 'stock-asc'
+        ? Prisma.sql`"stock" ASC, "name" ASC, "id" ASC`
+        : Prisma.sql`"name" ASC, "id" ASC`;
+    const items = await prisma.$queryRaw<Array<{ id: string; name: string; sku: string | null; categoryId: string; price: number; stock: number; lowStockThreshold: number }>>(Prisma.sql`SELECT "id", "name", "sku", "categoryId", "price", "stock", "lowStockThreshold" FROM "Item" WHERE ${lowStockConditions(query)} ORDER BY ${orderBy} LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`);
     return items.map(toItem);
   }
   const items = await prisma.item.findMany({
     where: itemWhere(query),
-    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    orderBy: query.sort
+      ? [{ stock: query.sort === 'stock-asc' ? 'asc' : 'desc' }, { name: 'asc' }, { id: 'asc' }]
+      : [{ name: 'asc' }, { id: 'asc' }],
     ...(query.lowStock ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
   });
   return items.map(toItem);

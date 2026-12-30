@@ -12,6 +12,7 @@ export default function ItemFilters({
   initialLowStock,
   initialMinPrice,
   initialMaxPrice,
+  initialSort,
 }: {
   categories: Category[];
   initialQuery: string;
@@ -19,12 +20,14 @@ export default function ItemFilters({
   initialLowStock: boolean;
   initialMinPrice: string;
   initialMaxPrice: string;
+  initialSort: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [lowStock, setLowStock] = useState(initialLowStock);
   const [minPrice, setMinPrice] = useState(initialMinPrice);
   const [maxPrice, setMaxPrice] = useState(initialMaxPrice);
+  const [sort, setSort] = useState(initialSort);
   const [priceError, setPriceError] = useState('');
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -52,6 +55,8 @@ export default function ItemFilters({
     else params.delete('minPrice');
     if (maxPrice.trim()) params.set('maxPrice', maxPrice.trim());
     else params.delete('maxPrice');
+    if (sort) params.set('sort', sort);
+    else params.delete('sort');
     params.delete('page');
     startTransition(() => router.push(`${pathname}?${params.toString()}`));
   }
@@ -62,6 +67,7 @@ export default function ItemFilters({
     setLowStock(false);
     setMinPrice('');
     setMaxPrice('');
+    setSort('');
     setPriceError('');
     startTransition(() => router.push(pathname));
   }
@@ -94,6 +100,14 @@ export default function ItemFilters({
               {item.name}
             </option>
           ))}
+        </select>
+      </label>
+      <label className="filter-field">
+        <span>Sort by stock</span>
+        <select value={sort} onChange={(event) => setSort(event.target.value)}>
+          <option value="">Default</option>
+          <option value="stock-asc">Lowest stock first</option>
+          <option value="stock-desc">Highest stock first</option>
         </select>
       </label>
       <label className="check-filter">

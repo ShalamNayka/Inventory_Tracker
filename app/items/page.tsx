@@ -2,6 +2,7 @@ import Link from 'next/link';
 import ItemCard from './components/ItemCard';
 import ItemFilters from './components/ItemFilters';
 import AddProductModal from './components/add-product-modal';
+import PageSizeSelect from './components/PageSizeSelect';
 import PaginationControls from './components/PaginationControls';
 import { getCategories, getItemCount, getItems } from '../../lib/api';
 
@@ -13,7 +14,9 @@ type ItemsSearchParams = Promise<{
   lowStock?: string;
   minPrice?: string;
   maxPrice?: string;
+  sort?: string;
   page?: string;
+  pageSize?: string;
 }>;
 
 export default async function ItemsPage({ searchParams }: { searchParams: ItemsSearchParams }) {
@@ -25,6 +28,10 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
   const parsedMaxPrice = params.maxPrice === undefined ? undefined : Number(params.maxPrice);
   const minPrice = parsedMinPrice !== undefined && Number.isFinite(parsedMinPrice) && parsedMinPrice >= 0 ? parsedMinPrice : undefined;
   const maxPrice = parsedMaxPrice !== undefined && Number.isFinite(parsedMaxPrice) && parsedMaxPrice >= 0 ? parsedMaxPrice : undefined;
+  const sort = params.sort === 'stock-desc' ? 'stock-desc' : params.sort === 'stock-asc' ? 'stock-asc' : undefined;
+  const pageSizeOptions = [4, 5, 6, 8, 10];
+  const requestedPageSize = Number(params.pageSize ?? '5');
+  const pageSize = pageSizeOptions.includes(requestedPageSize) ? requestedPageSize : 5;
   const requestedPage = Math.max(1, Number(params.page ?? '1') || 1);
   const selectedCategory = categories.find(
     (category) =>
@@ -37,19 +44,21 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
       : Promise.resolve(0),
     getItemCount({ lowStock: true }),
   ]);
-  const totalPages = Math.max(1, Math.ceil(totalItems / 5));
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const page = Math.min(requestedPage, totalPages);
   const items = selectedCategory || !categoryFilter
-    ? await getItems({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, minPrice, maxPrice, page, pageSize: 5 })
+    ? await getItems({ search: query, categoryId: selectedCategory?.id, lowStock: lowStockOnly, minPrice, maxPrice, sort, page, pageSize })
     : [];
   const filteredItems = items;
-  const queryString = (nextPage: number) => {
+  const queryString = (nextPage: number, nextPageSize = pageSize) => {
     const next = new URLSearchParams();
     if (params.q) next.set('q', params.q);
     if (params.category) next.set('category', params.category);
     if (params.lowStock === 'true') next.set('lowStock', 'true');
     if (params.minPrice) next.set('minPrice', params.minPrice);
     if (params.maxPrice) next.set('maxPrice', params.maxPrice);
+    if (sort) next.set('sort', sort);
+    next.set('pageSize', String(nextPageSize));
     next.set('page', String(nextPage));
     return `?${next.toString()}`;
   };
@@ -90,6 +99,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
         initialLowStock={lowStockOnly}
         initialMinPrice={params.minPrice ?? ''}
         initialMaxPrice={params.maxPrice ?? ''}
+        initialSort={sort ?? ''}
       />
 
       <section className="results-section" aria-label="Product results">
@@ -119,8 +129,11 @@ export default async function ItemsPage({ searchParams }: { searchParams: ItemsS
             <p>Try changing your search or filters, or add a new product.</p>
           </div>
         )}
-        <p className="pagination-summary">Showing {totalItems === 0 ? 0 : (page - 1) * 5 + 1}–{Math.min(page * 5, totalItems)} of {totalItems} products</p>
-        <PaginationControls page={page} totalPages={totalPages} previousHref={queryString(Math.max(1, page - 1))} nextHref={queryString(Math.min(totalPages, page + 1))} pageHrefs={Array.from({ length: totalPages }, (_, index) => queryString(index + 1))} />
+        <p className="pagination-summary">Showing {totalItems === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, totalItems)} of {totalItems} products</p>
+        <div className="pagination-row">
+          <PageSizeSelect pageSize={pageSize} options={pageSizeOptions} hrefs={Object.fromEntries(pageSizeOptions.map((option) => [option, queryString(1, option)]))} />
+          <PaginationControls page={page} totalPages={totalPages} previousHref={queryString(Math.max(1, page - 1))} nextHref={queryString(Math.min(totalPages, page + 1))} pageHrefs={Array.from({ length: totalPages }, (_, index) => queryString(index + 1))} />
+        </div>
         {legacyPagination && <nav className="pagination" aria-label="Product pages">
           {page > 1 && <Link className="text-link" href={queryString(page - 1)}>← Previous</Link>}
           <span className="muted-copy">Page {page}</span>
