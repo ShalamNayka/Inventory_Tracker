@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 export type Role = 'admin' | 'viewer';
 export type Session = { username: string; role: Role; expiresAt: number };
@@ -59,6 +60,13 @@ export async function clearSession() {
 export async function getSession() {
   const store = await cookies();
   return decode(store.get(SESSION_COOKIE)?.value);
+}
+
+// Call before loading data in a page, so signed-out visitors never receive it.
+export async function requirePageSession() {
+  const session = await getSession();
+  if (!session) redirect('/login');
+  return session;
 }
 
 export async function requireAdmin() {

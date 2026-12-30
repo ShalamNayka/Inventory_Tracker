@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { getCategories, getItems, getStockMovements } from '../lib/api';
+import { requirePageSession } from '../lib/auth';
 import { isLowStock } from '../src/utils/inventoryRules';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
+  await requirePageSession();
   const [items, categories, movements] = await Promise.all([
     getItems({ page: 1, pageSize: 100 }),
     getCategories(),

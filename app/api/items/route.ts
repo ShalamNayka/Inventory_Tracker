@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getItems } from '../../../lib/api';
+import { getSession } from '../../../lib/auth';
 
 export async function GET(request: NextRequest) {
+  if (!(await getSession())) return NextResponse.json({ message: 'Sign in to view inventory.' }, { status: 401 });
   const params = request.nextUrl.searchParams;
   const page = Number(params.get('page') ?? '1');
   const pageSize = Number(params.get('pageSize') ?? '25');

@@ -5,6 +5,7 @@ import AddProductModal from './components/add-product-modal';
 import PageSizeSelect from './components/PageSizeSelect';
 import PaginationControls from './components/PaginationControls';
 import { getCategories, getItemCount, getItems } from '../../lib/api';
+import { requirePageSession } from '../../lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,7 @@ type ItemsSearchParams = Promise<{
 }>;
 
 export default async function ItemsPage({ searchParams }: { searchParams: ItemsSearchParams }) {
+  await requirePageSession();
   const [params, categories] = await Promise.all([searchParams, getCategories()]);
   const query = params.q?.trim().toLowerCase() ?? '';
   const categoryFilter = params.category?.trim().toLowerCase() ?? '';
