@@ -5,6 +5,7 @@ import LowStockBadge from '../components/LowStockBadge';
 import StockHistory from '../components/StockHistory';
 import StockMovementForm from '../components/StockMovementForm';
 import { getCategories, getItem } from '../../../lib/api';
+import { requirePageSession } from '../../../lib/auth';
 import AdminOnly from '../../components/admin-only';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,7 @@ export default async function ItemDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePageSession();
   const { id } = await params;
   const [item, categories] = await Promise.all([getItem(id), getCategories()]);
   if (!item) notFound();

@@ -19,7 +19,7 @@ export default function NotificationCenterIntegrated({ isAdmin }: { isAdmin: boo
     let dismissTimer: ReturnType<typeof setTimeout> | undefined;
     const refreshAlerts = () => {
       void fetch('/api/items?lowStock=true&pageSize=100')
-        .then((response) => response.json())
+        .then((response) => (response.ok ? response.json() : []))
         .then((data: Array<{ id: string; name: string; stock: number; lowStockThreshold: number }>) => {
           setItems(data.map((item) => ({ id: item.id, name: item.name, stock: item.stock, threshold: item.lowStockThreshold })));
         });

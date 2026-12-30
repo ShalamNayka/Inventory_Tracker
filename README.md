@@ -103,6 +103,8 @@ Request low-stock inventory from the route handler:
 GET http://localhost:3000/api/items?lowStock=true
 ```
 
+The route needs a signed-in session cookie (Admin or Viewer) and returns `401` without one.
+
 The inventory page uses database-side search, price filtering, category filtering, low-stock filtering, `skip`/`take` pagination, and stable ordering by product name and ID.
 
 ## Screenshots

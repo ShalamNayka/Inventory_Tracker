@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import NewItemForm from '../components/NewItemForm';
 import { getCategories } from '../../../lib/api';
+import { requirePageSession } from '../../../lib/auth';
 import AdminOnly from '../../components/admin-only';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NewItemPage() {
+  await requirePageSession();
   const categories = await getCategories();
 
   return (
